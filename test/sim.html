@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fake chat (test page)</title>
+<style>
+  html, body { height: 100%; margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f4f5f7; }
+  .app { display: flex; height: 100%; }
+  .side { width: 220px; overflow-y: auto; background: #e3e5ea; padding: 8px; box-sizing: border-box; }
+  .side div { padding: 10px; }
+  .chat { flex: 1; overflow-y: auto; background: #fff; overflow-anchor: none; }
+  .msg { padding: 6px 14px; box-sizing: border-box; overflow: hidden; }
+  .meta { font-weight: 600; }
+  .loading { padding: 10px; text-align: center; color: #888; }
+  body.page .app { display: block; height: auto; }
+  body.page .side { display: none; }
+  body.page .chat { overflow: visible; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side" id="side"></div>
+  <div class="chat" id="chat"><div id="top"></div><div id="rows"></div><div id="bottom"></div></div>
+</div>
+<script>
+  // ?mode=page  -> a plain long page that scrolls down, nothing virtualised
+  // (default)   -> a chat that only keeps on-screen messages in the page and
+  //                loads older ones in batches, like Discord or WhatsApp
+  var mode = new URLSearchParams(location.search).get('mode') || 'chat';
+  // ?total=300 -> fewer messages;  ?bare=1 -> do not load the bookmark script
+  var TOTAL = +(new URLSearchParams(location.search).get('total')) || 1500, BATCH = 150, LINE = 20, PAD = 12;
+  BATCH = Math.min(BATCH, TOTAL);
+
+  // deterministic pseudo-random so every run is identical
+  var seed = 7;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  var SHORT = ['ok', 'lol', 'yeah', 'haha', 'ok', 'nice', 'ok'];
+  var msgs = [], truth = [];
+  for (var i = 0; i < TOTAL; i++) {
+    var who = rnd() < 0.5 ? 'Alex' : 'Sam';
+    var mins = Math.floor(i / 6); // several messages share a timestamp
+    var time = ('0' + (Math.floor(mins / 60) % 24)).slice(-2) + ':' + ('0' + mins % 60).slice(-2);
+    var r = rnd(), lines;
+    if (r < 0.45) lines = [SHORT[Math.floor(rnd() * SHORT.length)]];           // lots of repeats
+    else if (r < 0.85) lines = ['Message number ' + i + ' about something'];
+    else lines = ['Longer message ' + i, 'second line of it', 'ok'];
+    msgs.push({ meta: who + '  ' + time, lines: lines, h: PAD + LINE * (1 + lines.length) });
+    truth.push(who + '  ' + time);
+    for (var j = 0; j < lines.length; j++) truth.push(lines[j]);
+  }
+  window.__truth = truth;
+
+  var side = document.getElementById('side');
+  for (var s = 0; s < 60; s++) { var d = document.createElement('div'); d.textContent = 'Other chat ' + s; side.appendChild(d); }
+
+  var chat = document.getElementById('chat'), rows = document.getElementById('rows');
+  var topPad = document.getElementById('top'), bottomPad = document.getElementById('bottom');
+
+  function rowEl(m) {
+    var el = document.createElement('div'); el.className = 'msg'; el.style.height = m.h + 'px';
+    var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = m.meta; el.appendChild(meta);
+    m.lines.forEach(function (t) { var l = document.createElement('div'); l.textContent = t; el.appendChild(l); });
+    return el;
+  }
+
+  if (mode === 'page') {
+    document.body.className = 'page';
+    msgs.forEach(function (m) { rows.appendChild(rowEl(m)); });
+  } else {
+    var loadedFrom = TOTAL - BATCH, loading = false;
+    var offsets = [];
+    function layout() { offsets = []; var y = 0; for (var i = loadedFrom; i < TOTAL; i++) { offsets.push(y); y += msgs[i].h; } return y; }
+    var totalH = layout();
+    var loader = document.createElement('div'); loader.className = 'loading'; loader.textContent = 'Loading older messages';
+
+    function draw() {
+      var st = chat.scrollTop - (loader.isConnected ? loader.offsetHeight : 0), vh = chat.clientHeight;
+      var first = 0; while (first < offsets.length - 1 && offsets[first + 1] < st) first++;
+      var last = first; while (last < offsets.length - 1 && offsets[last] < st + vh) last++;
+      first = Math.max(0, first - 3); last = Math.min(offsets.length - 1, last + 3);
+      topPad.style.height = offsets[first] + 'px';
+      bottomPad.style.height = (totalH - offsets[last] - msgs[loadedFrom + last].h) + 'px';
+      rows.textContent = '';
+      for (var i = first; i <= last; i++) rows.appendChild(rowEl(msgs[loadedFrom + i]));
+    }
+
+    function loadOlder() {
+      if (loading || loadedFrom === 0) return;
+      loading = true;
+      chat.insertBefore(loader, topPad);
+      setTimeout(function () {
+        var before = totalH;
+        loadedFrom = Math.max(0, loadedFrom - BATCH);
+        totalH = layout();
+        loader.remove();
+        draw(); // grow the page first, otherwise the jump below gets clamped
+        chat.scrollTop += (totalH - before);
+        loading = false;
+        draw();
+      }, 900);
+    }
+
+    var lastTop = -1;
+    function onScroll() { if (chat.scrollTop === lastTop) return; lastTop = chat.scrollTop; draw(); if (chat.scrollTop < 200) loadOlder(); }
+    chat.addEventListener('scroll', onScroll);
+    // ?poll=1 redraws on a timer too, so the page works in a hidden test
+    // browser that has stopped delivering scroll events.
+    if (new URLSearchParams(location.search).get('poll')) setInterval(onScroll, 40);
+    draw();
+    chat.scrollTop = chat.scrollHeight;
+    draw();
+  }
+</script>
+<script>
+  if (!new URLSearchParams(location.search).get('bare')) {
+    var sc = document.createElement('script'); sc.src = '../scroll-saver.js'; document.body.appendChild(sc);
+  }
+</script>
+</body>
+</html>

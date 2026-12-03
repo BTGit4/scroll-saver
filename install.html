@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Scroll Saver</title>
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #14161b; color: #e8eaf0; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 22px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 34px 0 8px; }
+  p.sub { color: #aab0c0; margin: 0 0 26px; }
+  ol { padding-left: 22px; }
+  li { margin: 10px 0; }
+  kbd { background: #2a2e38; border: 1px solid #444a58; border-radius: 4px; padding: 1px 6px; font: 13px ui-monospace, Consolas, monospace; }
+  .drag { display: inline-block; margin: 10px 0 4px; padding: 10px 18px; border-radius: 8px; background: #2f7d4f; color: #fff; font-weight: 600; text-decoration: none; cursor: grab; }
+  .hint { color: #aab0c0; font-size: 14px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #444a58; border-radius: 8px; padding: 8px 14px; background: #2a2e38; color: #e8eaf0; }
+  .err { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Scroll Saver</h1>
+  <p class="sub">Scrolls through a chat and saves all the text to a .txt file.</p>
+
+  <h2>Install (once)</h2>
+  <ol>
+    <li>Show your bookmarks bar: press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</li>
+    <li>Drag this green button onto the bookmarks bar:<br>
+      <a class="drag" id="bm" href="#">Scroll Saver</a>
+      <div class="hint" id="bmhint">Drag it, don't click it.</div>
+    </li>
+  </ol>
+
+  <h2>Use</h2>
+  <ol>
+    <li>Open the conversation in your browser (claude.ai, discord.com/app, web.whatsapp.com, instagram.com and so on).</li>
+    <li>Click the <b>Scroll Saver</b> bookmark. A small panel appears and the chat is highlighted in blue.</li>
+    <li>Press <b>Start</b>. It scrolls until it reaches the top, then the .txt file lands in your Downloads folder.</li>
+  </ol>
+  <p class="hint">If it highlights the wrong area, press "Pick a different area" and click the chat. You can press Pause and Save .txt at any point. Keep the tab in front while it runs.</p>
+
+  <h2>If the bookmark does nothing on a site</h2>
+  <ol>
+    <li><button id="copy">Copy the code</button> <span class="hint" id="copied"></span></li>
+    <li>On the chat page press <kbd>F12</kbd>, open the <b>Console</b> tab, paste, press <kbd>Enter</kbd>.<br>
+      <span class="hint">Chrome may ask you to type "allow pasting" first.</span></li>
+  </ol>
+</main>
+
+<script>window.__SCROLL_SAVER_NO_AUTORUN__ = true;</script>
+<script src="scroll-saver.js"></script>
+<script>
+  (function () {
+    var bm = document.getElementById('bm');
+    if (typeof scrollSaverMain !== 'function') {
+      document.getElementById('bmhint').textContent = 'Could not load scroll-saver.js. Keep it in the same folder as this page.';
+      document.getElementById('bmhint').className = 'hint err';
+      return;
+    }
+    var code = '(' + scrollSaverMain.toString() + ')();';
+    bm.href = 'javascript:' + encodeURIComponent(code);
+    bm.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.getElementById('bmhint').textContent = 'Drag it up to the bookmarks bar instead of clicking.';
+    });
+    document.getElementById('copy').addEventListener('click', function () {
+      navigator.clipboard.writeText(code).then(function () {
+        document.getElementById('copied').textContent = 'Copied.';
+      }, function () {
+        document.getElementById('copied').textContent = 'Copy failed. Open scroll-saver.js and copy its contents instead.';
+      });
+    });
+  })();
+</script>
+</body>
+</html>
