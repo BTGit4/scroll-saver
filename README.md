@@ -2,7 +2,7 @@
 
 Scrolls through a chat (or any long page) and saves all the text to a `.txt` file.
 
-There are two versions.
+There are two versions. [HOW-IT-WORKS.md](HOW-IT-WORKS.md) explains how it works, what it can do and where it falls short.
 
 ## Desktop app (any window)
 
